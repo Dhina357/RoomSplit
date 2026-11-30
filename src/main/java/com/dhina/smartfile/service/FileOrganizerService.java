@@ -36,7 +36,11 @@ public class FileOrganizerService {
         Path allowedRoot = root;
         if (!Files.isRegularFile(source)) throw new IOException("The source file no longer exists.");
         Path destination = Path.of(suggestion.destination()).toAbsolutePath().normalize();
-        if (!destination.startsWith(allowedRoot.resolve("SmartFile"))) throw new IOException("Destination is outside the managed folder.");
+        Path expectedDestination = allowedRoot.resolve("SmartFile")
+                .resolve(categoryFor(source)).resolve(source.getFileName()).normalize();
+        if (!destination.equals(expectedDestination)) {
+            throw new IOException("The proposed destination does not match the file's suggested category.");
+        }
         if (Files.exists(destination)) throw new FileAlreadyExistsException("Destination already exists: " + destination);
         Files.createDirectories(destination.getParent());
         String now = Instant.now().toString();
