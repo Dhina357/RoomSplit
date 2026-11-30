@@ -1,5 +1,6 @@
 package com.dhina.smartfile;
 
+import com.dhina.smartfile.desktop.DesktopLauncher;
 import javafx.application.Platform;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
