@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import {
-  addExpense, createGroup, getBalances, getExpenses, joinGroup
-} from "./api.js";
+import { addExpense, createGroup, getBalances, getExpenses, joinGroup } from "./api.js";
 
-const money = (value) =>
-  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(Number(value || 0));
+const money = value => new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR"
+}).format(Number(value || 0));
 
 export default function App() {
   const [group, setGroup] = useState(() => {
@@ -38,35 +37,36 @@ export default function App() {
 
   async function handleGroupSubmit(event) {
     event.preventDefault();
-    setBusy(true); setError("");
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    setBusy(true);
+    setError("");
     const payload = mode === "create"
       ? { groupName: form.get("groupName"), ownerName: form.get("name"), ownerEmail: form.get("email") }
       : { inviteCode: form.get("inviteCode"), name: form.get("name"), email: form.get("email") };
     try {
       const result = mode === "create" ? await createGroup(payload) : await joinGroup(payload);
       saveGroup(result);
-      event.currentTarget.reset();
+      formElement.reset();
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
 
   async function handleExpenseSubmit(event) {
     event.preventDefault();
-    setBusy(true); setError("");
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    setBusy(true);
+    setError("");
     const splitType = form.get("splitType");
     const participantIds = splitType === "EQUAL"
-      ? [...form.getAll("participantIds")].map(Number)
-      : [];
+      ? form.getAll("participantIds").map(Number) : [];
     const customShares = splitType === "CUSTOM"
-      ? balances
-          .filter(member => form.get(`custom-${member.memberId}`))
+      ? balances.filter(member => form.get(`custom-${member.memberId}`))
           .map(member => ({
             memberId: member.memberId,
             amount: Number(form.get(`custom-${member.memberId}`))
-          }))
-      : [];
+          })) : [];
     const payload = {
       paidByMemberId: Number(form.get("paidByMemberId")),
       description: form.get("description"),
@@ -77,7 +77,7 @@ export default function App() {
     };
     try {
       await addExpense(group.groupId, payload);
-      event.currentTarget.reset();
+      formElement.reset();
       await refresh();
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
@@ -89,8 +89,8 @@ export default function App() {
         <header className="brand"><span className="brand-mark">R</span><div><h1>RoomSplit</h1><p>Shared expenses, made simple.</p></div></header>
         <section className="panel">
           <div className="tabs">
-            <button className={mode === "create" ? "active" : ""} onClick={() => setMode("create")}>Create group</button>
-            <button className={mode === "join" ? "active" : ""} onClick={() => setMode("join")}>Join group</button>
+            <button type="button" className={mode === "create" ? "active" : ""} onClick={() => setMode("create")}>Create group</button>
+            <button type="button" className={mode === "join" ? "active" : ""} onClick={() => setMode("join")}>Join group</button>
           </div>
           <form onSubmit={handleGroupSubmit} className="form">
             {mode === "create" && <label>Group name<input name="groupName" placeholder="Flat 302" required maxLength="100" /></label>}
@@ -109,7 +109,10 @@ export default function App() {
     <main className="page">
       <header className="topbar">
         <div className="brand"><span className="brand-mark">R</span><div><h1>RoomSplit</h1><p>{group.groupName}</p></div></div>
-        <button className="secondary" onClick={() => { localStorage.removeItem("roomsplit-group"); setGroup(null); setExpenses([]); setBalances([]); }}>Switch group</button>
+        <button type="button" className="secondary" onClick={() => {
+          localStorage.removeItem("roomsplit-group"); setGroup(null);
+          setExpenses([]); setBalances([]);
+        }}>Switch group</button>
       </header>
 
       <section className="welcome">
@@ -133,29 +136,30 @@ export default function App() {
             <label>Amount (₹)<input name="amount" type="number" min="0.01" step="0.01" placeholder="1200.00" required /></label>
             <label>Paid by<select name="paidByMemberId" required defaultValue=""><option value="" disabled>Select member</option>{balances.map(m => <option key={m.memberId} value={m.memberId}>{m.memberName}</option>)}</select></label>
             <label>Split type<select name="splitType" defaultValue="EQUAL"><option value="EQUAL">Split equally</option><option value="CUSTOM">Custom amounts</option></select></label>
-            <p className="helper">For an equal split, select the participants below. For a custom split, enter each participant's share.</p>
+            <p className="helper">For an equal split, select participants. For a custom split, enter each participant's share.</p>
             <div className="participant-list">
-              {balances.map(m => (
-                <label className="participant" key={m.memberId}>
-                  <span>{m.memberName}</span>
-                  <input name="participantIds" type="checkbox" value={m.memberId} />
-                </label>
-              ))}
+              {balances.map(m => <label className="participant" key={m.memberId}>
+                <span>{m.memberName}</span><input name="participantIds" type="checkbox" value={m.memberId} />
+              </label>)}
             </div>
             <div className="custom-shares">
               <p className="helper">Custom split amounts (fill only when using custom split)</p>
-              {balances.map(m => <label key={m.memberId}>{m.memberName}<input name={`custom-${m.memberId}`} type="number" min="0.01" step="0.01" placeholder="0.00" /></label>)}
+              {balances.map(m => <label key={m.memberId}>{m.memberName}
+                <input name={`custom-${m.memberId}`} type="number" min="0.01" step="0.01" placeholder="0.00" />
+              </label>)}
             </div>
             <button className="primary" disabled={busy || balances.length === 0}>{busy ? "Saving..." : "Save expense"}</button>
           </form>
         </section>
 
         <section className="panel">
-          <div className="section-heading"><div><p className="eyebrow">OVERVIEW</p><h2>Member balances</h2></div><button className="text-button" onClick={refresh}>Refresh</button></div>
+          <div className="section-heading"><div><p className="eyebrow">OVERVIEW</p><h2>Member balances</h2></div><button type="button" className="text-button" onClick={refresh}>Refresh</button></div>
           {balances.length === 0 ? <p className="empty">No members found yet.</p> : balances.map(member => (
             <div className="balance-row" key={member.memberId}>
               <div><strong>{member.memberName}</strong><small>Paid {money(member.paid)} · Share {money(member.owed)}</small></div>
-              <strong className={Number(member.netBalance) >= 0 ? "positive" : "negative"}>{Number(member.netBalance) > 0 ? "+" : ""}{money(member.netBalance)}</strong>
+              <strong className={Number(member.netBalance) >= 0 ? "positive" : "negative"}>
+                {Number(member.netBalance) > 0 ? "+" : ""}{money(member.netBalance)}
+              </strong>
             </div>
           ))}
           <p className="helper">Positive means this member should receive money. Negative means this member owes money.</p>
@@ -166,8 +170,10 @@ export default function App() {
         <div className="section-heading"><div><p className="eyebrow">RECENT ACTIVITY</p><h2>Expenses</h2></div></div>
         {expenses.length === 0 ? <p className="empty">No expenses recorded yet. Add the first one above.</p> : expenses.map(expense => (
           <article className="expense-row" key={expense.expenseId}>
-            <div><strong>{expense.description}</strong><small>Paid by {expense.paidByName} · {expense.splitType} split</small>
-              <small>{expense.shares.map(s => `${s.memberName}: ${money(s.amount)}`).join(" · ")}</small></div>
+            <div><strong>{expense.description}</strong>
+              <small>Paid by {expense.paidByName} · {expense.splitType} split</small>
+              <small>{expense.shares.map(s => `${s.memberName}: ${money(s.amount)}`).join(" · ")}</small>
+            </div>
             <strong>{money(expense.amount)}</strong>
           </article>
         ))}
